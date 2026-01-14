@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Simulador de Investimentos | CDB, LCI e IPCA+</title>
+  <meta name="description" content="Simulador gratuito de investimentos em CDB, LCI e IPCA+ com aportes mensais. Compare rentabilidade.">
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    body { padding: 12px; background:#f7f9fc; }
+    .card { margin-bottom: 12px; }
+    .chart-container { height: 360px; }
+    .small-note { font-size: .85rem; color: #666; }
+    pre { white-space: pre-wrap; }
+    footer a { text-decoration: none; }
+    .input-group-text { font-size: 0.9rem; }
+    .info-badge { 
+      background-color: #e3f2fd; 
+      color: #1976d2; 
+      padding: 4px 8px; 
+      border-radius: 4px; 
+      font-size: 0.85rem;
+    }
+    .ir-table { font-size: 0.8rem; }
+    .total-investido { 
+      background-color: #e8f5e8; 
+      padding: 8px; 
+      border-radius: 4px; 
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+  <h1 class="mb-2">Simulador de Investimentos em Renda Fixa</h1>
+  <p class="text-muted">
+    Compare investimentos em CDB, LCI e IPCA+ com aportes mensais. Calcule a rentabilidade líquida após IR.
+  </p>
+
+  <div class="card p-3">
+    <div class="row g-2">
+      <div class="col-6 col-md-3">
+        <label class="form-label">Valor inicial (R$)</label>
+        <input id="valor" class="form-control" value="10000" inputmode="decimal">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">Aporte mensal (R$)</label>
+        <input id="aporte_mensal" class="form-control" value="500" inputmode="decimal">
+        <div class="small-note">Valor investido todo mês</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">Período (meses)</label>
+        <input id="meses" class="form-control" value="24" inputmode="numeric">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">Selic (a.a. %)</label>
+        <input id="selic" class="form-control" value="13.75" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="row g-2 mt-2">
+      <div class="col-6 col-md-3">
+        <label class="form-label">Inflação esperada IPCA (a.a. %)</label>
+        <input id="ipca_expect" class="form-control" value="4.5" inputmode="decimal">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">CDB pós (% do CDI)</label>
+        <div class="input-group">
+          <input id="cdb_pos" class="form-control" value="100" inputmode="decimal">
+          <span class="input-group-text">%</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">CDB pré (taxa a.a. %)</label>
+        <div class="input-group">
+          <input id="cdb_pre" class="form-control" value="8.0" inputmode="decimal">
+          <span class="input-group-text">%</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">LCI pós (% do CDI)</label>
+        <div class="input-group">
+          <input id="lci_pos" class="form-control" value="90" inputmode="decimal">
+          <span class="input-group-text">%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-2 mt-2">
+      <div class="col-6 col-md-3">
+        <label class="form-label">IPCA+ (taxa real a.a. %)</label>
+        <div class="input-group">
+          <input id="ipca_plus" class="form-control" value="3.5" inputmode="decimal">
+          <span class="input-group-text">%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-2 mt-3 align-items-center">
+      <div class="col-12 col-md-8">
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="chk_cdb_pos" checked>
+          <label class="form-check-label" for="chk_cdb_pos">CDB pós</label>
+        </div>
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="chk_cdb_pre" checked>
+          <label class="form-check-label" for="chk_cdb_pre">CDB pré</label>
+        </div>
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="chk_lci_pos" checked>
+          <label class="form-check-label" for="chk_lci_pos">LCI pós (isento IR)</label>
+        </div>
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="chk_ipca_plus" checked>
+          <label class="form-check-label" for="chk_ipca_plus">IPCA+</label>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4 text-md-end mt-2 mt-md-0">
+        <button id="btnSimular" class="btn btn-primary">Simular</button>
+      </div>
+    </div>
+    
+    <div class="row mt-3">
+      <div class="col-12">
+        <div class="small-note">
+          <span class="info-badge">TABELA DE IR PROGRESSIVO</span>
+          <div class="ir-table mt-2">
+            • Até 180 dias: 22,5% | • 181 a 360 dias: 20% | • 361 a 720 dias: 17,5% | • Acima de 720 dias: 15%
+          </div>
+          <div class="ir-table">
+            • IOF: regressivo até 30 dias (0% após 30 dias) | • LCI/LCa: isento de IR
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultCard" class="card p-3" style="display:none;">
+    <h5>Resultados Detalhados</h5>
+    <div id="resumo"></div>
+  </div>
+
+  <div id="chartCard" class="card p-3" style="display:none;">
+    <h5>Gráfico (acumulado líquido)</h5>
+    <div class="chart-container">
+      <canvas id="myChart"></canvas>
+    </div>
+  </div>
+
+  <footer class="mt-4 text-center">
+    <hr>
+    <p style="font-size:12px;color:#666;max-width:900px;margin:auto;">
+      Este site tem caráter exclusivamente educacional e informativo.
+      As simulações apresentadas não constituem recomendação de investimento,
+      oferta de produtos financeiros ou promessa de rentabilidade.
+      Rentabilidade passada não garante resultados futuros.
+    </p>
+
+    <p style="font-size:12px;">
+      <a href="index.html">Simulador</a> |
+      <a href="sobre.html">Sobre</a> |
+      <a href="termos-de-uso.html">Termos de Uso</a> |
+      <a href="politica-de-privacidade.html">Política de Privacidade</a>
+    </p>
+  </footer>
+</div>
+
+<script>
+/* CONSTANTES IMPORTANTES PARA CÁLCULOS REALISTAS */
+const DIAS_UTEIS_ANO = 252;  // Convenção do mercado financeiro brasileiro
+const DIAS_UTEIS_MES = 21;   // Média de dias úteis por mês
+const DIAS_CORRIDOS_ANO = 365;
+
+/* FUNÇÕES DE TRIBUTAÇÃO CORRIGIDAS */
+function getAliquotaIR(dias) {
+  // Tabela regressiva do IR para renda fixa
+  if (dias <= 180) return 0.225;      // 22,5%
+  if (dias <= 360) return 0.20;       // 20%
+  if (dias <= 720) return 0.175;      // 17,5%
+  return 0.15;                        // 15%
+}
+
+function getAliquotaIOF(dias) {
+  // IOF é regressivo: 0% após 30 dias
+  if (dias >= 30) return 0;
+  
+  // Tabela regressiva do IOF
+  if (dias === 1) return 0.96;
+  if (dias <= 29) {
+    // Redução linear: 96% no 1º dia até 0% no 30º dia
+    return (30 - dias) / 30 * 0.96;
+  }
+  return 0;
+}
+
+function calcularIR(rendimentoBruto, dias, isentoIR = false) {
+  if (isentoIR || rendimentoBruto <= 0) return 0;
+  
+  const aliquota = getAliquotaIR(dias);
+  return rendimentoBruto * aliquota;
+}
+
+function calcularIOF(rendimentoBruto, dias) {
+  if (rendimentoBruto <= 0) return 0;
+  
+  const aliquota = getAliquotaIOF(dias);
+  return rendimentoBruto * aliquota;
+}
+
+function calcularRendimentoLiquido(rendimentoBruto, dias, isentoIR = false) {
+  // Primeiro desconta IOF, depois IR sobre o que restou
+  const iof = calcularIOF(rendimentoBruto, dias);
+  const rendimentoAposIOF = rendimentoBruto - iof;
+  
+  const ir = calcularIR(rendimentoAposIOF, dias, isentoIR);
+  
+  return rendimentoBruto - iof - ir;
+}
+
+/* Funções financeiras com correção para dias úteis */
+function anualParaDiaria(taxaAnual, diasUteisAno = DIAS_UTEIS_ANO) {
+  // Converte taxa anual para taxa diária (considerando juros compostos em dias úteis)
+  return Math.pow(1 + taxaAnual, 1/diasUteisAno) - 1;
+}
+
+function calcularTaxaPeriodo(taxaAnual, diasUteisPeriodo) {
+  // Calcula a taxa do período com base em dias úteis
+  const taxaDiaria = anualParaDiaria(taxaAnual);
+  return Math.pow(1 + taxaDiaria, diasUteisPeriodo) - 1;
+}
+
+function calcularTaxaPrefixada(taxaAnual, diasCorridosPeriodo) {
+  // Para investimentos prefixados (CDB pré, IPCA+), usa dias corridos
+  return Math.pow(1 + taxaAnual, diasCorridosPeriodo/DIAS_CORRIDOS_ANO) - 1;
+}
+
+function projetarSeriesComAportes(valorInicial, taxaMensal, meses, aporteMensal) {
+  // Projeta série de valores com crescimento composto mensal + aportes
+  const vals = [valorInicial];
+  let valorAtual = valorInicial;
+  
+  for (let m = 1; m <= meses; m++) {
+    // Aplica aporte no início do mês
+    valorAtual += aporteMensal;
+    
+    // Aplica rentabilidade mensal
+    valorAtual *= (1 + taxaMensal);
+    
+    vals.push(valorAtual);
+  }
+  return vals;
+}
+
+function calcularRentabilidade(valorFinal, totalInvestido) {
+  // Calcula rentabilidade sobre o total investido
+  return (valorFinal - totalInvestido) / totalInvestido;
+}
+
+/* Helper formato R$ */
+function formatBRL(v) {
+  return Number(v).toLocaleString('pt-BR', {style:'currency', currency:'BRL', minimumFractionDigits:2});
+}
+
+function formatPercent(v) {
+  return (v * 100).toFixed(2) + '%';
+}
+
+let chart = null;
+
+document.getElementById('btnSimular').addEventListener('click', () => {
+  // ler entradas (trocar vírgula por ponto)
+  const valor = parseFloat(document.getElementById('valor').value.replace(',', '.')) || 0;
+  const aporteMensal = parseFloat(document.getElementById('aporte_mensal').value.replace(',', '.')) || 0;
+  const meses = parseInt(document.getElementById('meses').value) || 0;
+  const selic = (parseFloat(document.getElementById('selic').value.replace(',', '.')) || 0) / 100.0;
+  const ipca_expect = (parseFloat(document.getElementById('ipca_expect').value.replace(',', '.')) || 0) / 100.0;
+
+  const cdb_pos_pct = (parseFloat(document.getElementById('cdb_pos').value.replace(',', '.')) || 0) / 100.0;
+  const cdb_pre_aa = (parseFloat(document.getElementById('cdb_pre').value.replace(',', '.')) || 0) / 100.0;
+  const lci_pos_pct = (parseFloat(document.getElementById('lci_pos').value.replace(',', '.')) || 0) / 100.0;
+  const ipca_plus_real = (parseFloat(document.getElementById('ipca_plus').value.replace(',', '.')) || 0) / 100.0;
+
+  const chk_cdb_pos = document.getElementById('chk_cdb_pos').checked;
+  const chk_cdb_pre = document.getElementById('chk_cdb_pre').checked;
+  const chk_lci_pos = document.getElementById('chk_lci_pos').checked;
+  const chk_ipca_plus = document.getElementById('chk_ipca_plus').checked;
+
+  if (valor <= 0 || meses <= 0) {
+    alert('Informe valor inicial e período válidos.');
+    return;
+  }
+
+  const resultados = {};
+  const diasCorridosTotal = Math.round(meses * 30.4167);  // Média mais precisa: 365/12 = 30.4167
+  const diasUteisTotal = meses * DIAS_UTEIS_MES;
+  
+  // Calcula total investido (inicial + aportes)
+  const totalInvestido = valor + (aporteMensal * meses);
+  
+  // CDI = Selic - 0,1% (convenção do mercado)
+  const cdi_aa = selic - 0.001;
+
+  if (chk_cdb_pos) {
+    // CDB pós-fixado: % do CDI, considera dias úteis
+    const taxa_cdb_pos_aa = cdi_aa * cdb_pos_pct;
+    const taxaPeriodo = calcularTaxaPeriodo(taxa_cdb_pos_aa, diasUteisTotal);
+    const taxaMensal = Math.pow(1 + taxaPeriodo, 1/meses) - 1;
+    
+    // Projeta série com aportes
+    const serieBruta = projetarSeriesComAportes(valor, taxaMensal, meses, aporteMensal);
+    const bruto_final = serieBruta[meses];
+    const rendimento_bruto = bruto_final - totalInvestido;
+    
+    // Para cálculo do IR, precisamos considerar que cada aporte tem um período diferente
+    // Simplificação: calculamos IR sobre o rendimento total com a alíquota média
+    const rendimento_liq = calcularRendimentoLiquido(rendimento_bruto, diasCorridosTotal, false);
+    const liquido_final = totalInvestido + rendimento_liq;
+    
+    // Ajusta série para líquido (proporção)
+    const proporcaoLiquido = liquido_final / bruto_final;
+    const serieLiquida = serieBruta.map(val => val * proporcaoLiquido);
+    
+    resultados[`CDB pós (${(cdb_pos_pct*100).toFixed(0)}% CDI)`] = {
+      serie: serieLiquida, 
+      bruto_final, 
+      liquido_final,
+      rendimento_bruto,
+      rendimento_liq,
+      totalInvestido,
+      dias: diasCorridosTotal,
+      tipo: 'pos',
+      aliquotaIR: getAliquotaIR(diasCorridosTotal),
+      rentabilidade: calcularRentabilidade(liquido_final, totalInvestido)
+    };
+  }
+  
+  if (chk_cdb_pre) {
+    // CDB prefixado: taxa fixa anual, considera dias corridos
+    const taxaPeriodo = calcularTaxaPrefixada(cdb_pre_aa, diasCorridosTotal);
+    const taxaMensal = Math.pow(1 + taxaPeriodo, 1/meses) - 1;
+    
+    // Projeta série com aportes
+    const serieBruta = projetarSeriesComAportes(valor, taxaMensal, meses, aporteMensal);
+    const bruto_final = serieBruta[meses];
+    const rendimento_bruto = bruto_final - totalInvestido;
+    
+    const rendimento_liq = calcularRendimentoLiquido(rendimento_bruto, diasCorridosTotal, false);
+    const liquido_final = totalInvestido + rendimento_liq;
+    
+    // Ajusta série para líquido (proporção)
+    const proporcaoLiquido = liquido_final / bruto_final;
+    const serieLiquida = serieBruta.map(val => val * proporcaoLiquido);
+    
+    resultados[`CDB pré (${(cdb_pre_aa*100).toFixed(2)}% a.a.)`] = {
+      serie: serieLiquida, 
+      bruto_final, 
+      liquido_final,
+      rendimento_bruto,
+      rendimento_liq,
+      totalInvestido,
+      dias: diasCorridosTotal,
+      tipo: 'pre',
+      aliquotaIR: getAliquotaIR(diasCorridosTotal),
+      rentabilidade: calcularRentabilidade(liquido_final, totalInvestido)
+    };
+  }
+  
+  if (chk_lci_pos) {
+    // LCI pós-fixado: % do CDI, isento de IR, considera dias úteis
+    const taxa_lci_aa = cdi_aa * lci_pos_pct;
+    const taxaPeriodo = calcularTaxaPeriodo(taxa_lci_aa, diasUteisTotal);
+    const taxaMensal = Math.pow(1 + taxaPeriodo, 1/meses) - 1;
+    
+    // Projeta série com aportes
+    const serieBruta = projetarSeriesComAportes(valor, taxaMensal, meses, aporteMensal);
+    const bruto_final = serieBruta[meses];
+    const rendimento_bruto = bruto_final - totalInvestido;
+    
+    const rendimento_liq = calcularRendimentoLiquido(rendimento_bruto, diasCorridosTotal, true);
+    const liquido_final = totalInvestido + rendimento_liq;
+    
+    // Para LCI, não há IR, então líquido = bruto (mas IOF ainda pode aplicar)
+    const serieLiquida = serieBruta;
+    
+    resultados[`LCI pós (${(lci_pos_pct*100).toFixed(0)}% CDI)`] = {
+      serie: serieLiquida, 
+      bruto_final, 
+      liquido_final,
+      rendimento_bruto,
+      rendimento_liq,
+      totalInvestido,
+      dias: diasCorridosTotal,
+      tipo: 'lci',
+      aliquotaIR: 0, // Isento
+      rentabilidade: calcularRentabilidade(liquido_final, totalInvestido)
+    };
+  }
+  
+  if (chk_ipca_plus) {
+    // IPCA+: taxa real + inflação, considera dias corridos
+    const taxa_ipca_total_aa = (1 + ipca_expect) * (1 + ipca_plus_real) - 1;
+    const taxaPeriodo = calcularTaxaPrefixada(taxa_ipca_total_aa, diasCorridosTotal);
+    const taxaMensal = Math.pow(1 + taxaPeriodo, 1/meses) - 1;
+    
+    // Projeta série com aportes
+    const serieBruta = projetarSeriesComAportes(valor, taxaMensal, meses, aporteMensal);
+    const bruto_final = serieBruta[meses];
+    const rendimento_bruto = bruto_final - totalInvestido;
+    
+    const rendimento_liq = calcularRendimentoLiquido(rendimento_bruto, diasCorridosTotal, false);
+    const liquido_final = totalInvestido + rendimento_liq;
+    
+    // Ajusta série para líquido (proporção)
+    const proporcaoLiquido = liquido_final / bruto_final;
+    const serieLiquida = serieBruta.map(val => val * proporcaoLiquido);
+    
+    resultados[`IPCA+ (${(ipca_plus_real*100).toFixed(2)}% + IPCA)`] = {
+      serie: serieLiquida, 
+      bruto_final, 
+      liquido_final,
+      rendimento_bruto,
+      rendimento_liq,
+      totalInvestido,
+      dias: diasCorridosTotal,
+      tipo: 'ipca',
+      aliquotaIR: getAliquotaIR(diasCorridosTotal),
+      rentabilidade: calcularRentabilidade(liquido_final, totalInvestido)
+    };
+  }
+
+  // Mostrar resumo
+  const keys = Object.keys(resultados);
+  const resDiv = document.getElementById('resumo');
+  
+  if (keys.length === 0) {
+    resDiv.innerHTML = '<div class="alert alert-warning">Nenhum investimento selecionado.</div>';
+    document.getElementById('resultCard').style.display = 'block';
+    document.getElementById('chartCard').style.display = 'none';
+    return;
+  }
+
+  // Ordena por liquido_final desc
+  const ordenado = keys.map(k => ({nome: k, ...resultados[k]}))
+                      .sort((a,b) => b.liquido_final - a.liquido_final);
+
+  const melhor = ordenado[0].liquido_final;
+  
+  let html = `
+    <div class="alert alert-info">
+      <strong>Simulação em ${meses} meses</strong> (${diasUteisTotal} dias úteis / ${diasCorridosTotal} dias corridos)<br>
+      Valor inicial: ${formatBRL(valor)} | Aporte mensal: ${formatBRL(aporteMensal)}<br>
+      Total investido: <strong>${formatBRL(totalInvestido)}</strong> | CDI esperado: ${(cdi_aa*100).toFixed(2)}% a.a.
+    </div>
+    
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Investimento</th>
+            <th class="text-end">Total Investido</th>
+            <th class="text-end">Líquido Final</th>
+            <th class="text-end">Rentabilidade*</th>
+            <th class="text-end">Diferença</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+
+  ordenado.forEach(item => {
+    const diff = melhor - item.liquido_final;
+    const isBest = diff === 0;
+    const lucroLiquido = item.liquido_final - item.totalInvestido;
+    
+    html += `
+      <tr ${isBest ? 'class="table-success"' : ''}>
+        <td>
+          <strong>${item.nome}</strong>${isBest ? ' <span class="badge bg-success">Melhor</span>' : ''}<br>
+          <small class="text-muted">IR: ${item.aliquotaIR > 0 ? (item.aliquotaIR * 100).toFixed(1) + '%' : 'Isento'}</small>
+        </td>
+        <td class="text-end">
+          ${formatBRL(item.totalInvestido)}<br>
+          <small class="text-success">+${formatBRL(lucroLiquido)}</small>
+        </td>
+        <td class="text-end"><strong>${formatBRL(item.liquido_final)}</strong></td>
+        <td class="text-end ${item.rentabilidade >= 0 ? 'text-success' : 'text-danger'}">
+          ${formatPercent(item.rentabilidade)}<br>
+          <small>${formatBRL(item.liquido_final - item.totalInvestido)}</small>
+        </td>
+        <td class="text-end">${diff === 0 ? '-' : formatBRL(diff)}</td>
+      </tr>
+    `;
+  });
+
+  html += `
+        </tbody>
+      </table>
+    </div>
+    
+    <div class="total-investido">
+      <strong>Resumo do investimento:</strong><br>
+      • Valor inicial: ${formatBRL(valor)}<br>
+      • Aporte mensal: ${formatBRL(aporteMensal)}<br>
+      • Período: ${meses} meses (${diasCorridosTotal} dias)<br>
+      • Total aplicado: ${formatBRL(totalInvestido)}<br>
+      • Melhor opção: ${ordenado[0].nome} com ${formatBRL(ordenado[0].liquido_final)} líquidos
+    </div>
+    
+    <div class="small-note mt-3">
+      *Rentabilidade líquida total (após IR/IOF) sobre o total investido<br>
+      Considerados ${DIAS_UTEIS_ANO} dias úteis/ano para CDB/LCI pós-fixados<br>
+      <span class="text-danger">Atenção: Cálculo de IR com aportes é simplificado. Na prática, cada aporte tem período diferente para tributação.</span>
+    </div>
+  `;
+
+  resDiv.innerHTML = html;
+  document.getElementById('resultCard').style.display = 'block';
+
+  // Gráfico: plotar valores líquidos
+  const chartCard = document.getElementById('chartCard');
+  chartCard.style.display = 'block';
+
+  const ctx = document.getElementById('myChart').getContext('2d');
+
+  // construir datasets
+  const datasets = [];
+  const labels = Array.from({length: meses + 1}, (_,i) => i === 0 ? 'Início' : `Mês ${i}`);
+  const colors = {
+    'pos': '#1f77b4',  // Azul para CDB pós
+    'pre': '#ff7f0e',  // Laranja para CDB pré
+    'lci': '#2ca02c',  // Verde para LCI
+    'ipca': '#d62728'  // Vermelho para IPCA+
+  };
+
+  // Adicionar linha de total investido (sem rentabilidade)
+  const serieTotalInvestido = [valor];
+  let totalAcumulado = valor;
+  for (let m = 1; m <= meses; m++) {
+    totalAcumulado += aporteMensal;
+    serieTotalInvestido.push(totalAcumulado);
+  }
+
+  datasets.push({
+    label: 'Total Investido (sem rentabilidade)',
+    data: serieTotalInvestido,
+    borderColor: '#666666',
+    backgroundColor: 'rgba(0,0,0,0)',
+    borderWidth: 1.5,
+    borderDash: [5, 5],
+    tension: 0
+  });
+
+  ordenado.forEach(item => {
+    datasets.push({
+      label: item.nome,
+      data: item.serie,
+      borderColor: colors[item.tipo] || '#9467bd',
+      backgroundColor: 'rgba(0,0,0,0)',
+      tension: 0.15,
+      borderWidth: 2
+    });
+  });
+
+  // Destruir gráfico anterior se existir
+  if (chart) chart.destroy();
+  
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: function(value) { 
+              return formatBRL(value); 
+            }
+          },
+          title: {
+            display: true,
+            text: 'Valor Acumulado (R$)'
+          }
+        },
+        x: {
+          title: { 
+            display: true, 
+            text: 'Período' 
+          }
+        }
+      },
+      plugins: {
+        legend: { 
+          position: 'top',
+          labels: {
+            boxWidth: 12
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              return ctx.dataset.label + ': ' + formatBRL(ctx.parsed.y);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+</script>
+</body>
+</html>
